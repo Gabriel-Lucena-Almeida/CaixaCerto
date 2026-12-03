@@ -1,0 +1,80 @@
+@startuml
+title CaixaCerto - Diagrama de Componentes v2 (arquitetura em três camadas, com segurança e dados)
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam defaultFontSize 13
+skinparam noteBackgroundColor #FFF8DC
+
+actor "Usuária\n(navegador no celular ou PC)" as Usuaria
+
+package "Camada de Apresentação" {
+  [Telas Web\n(Entrar, Início, Registrar, Resumo)] as Telas
+  [Controlador de Requisições] as Controlador
+}
+
+package "Camada de Negócio" {
+  [Módulo de Metas e Lembretes] as Metas
+  [Módulo de Resumo e Consulta] as Resumo
+  [Módulo de Movimentações] as Movs
+  [Módulo de Contas e Acesso\n(conta, login, sessão, exclusão)] as Contas
+}
+
+package "Camada de Dados" {
+  [Repositório de Dados] as Repo
+  database "Banco de dados SQLite\n(um arquivo)\nUsuários, Movimentações,\nMetas, Contas a pagar" as BD
+}
+
+interface "IMetas" as IMet
+interface "IResumo" as IRes
+interface "IMovimentacoes" as IMov
+interface "IAutenticacao" as IAut
+interface "IRepositorio" as IRep
+
+Usuaria --> Telas : HTTP
+Telas ..> Controlador : usa
+
+Controlador ..> IMet
+Controlador ..> IRes
+Controlador ..> IMov
+Controlador ..> IAut
+
+Metas -up- IMet
+Resumo -up- IRes
+Movs -up- IMov
+Contas -up- IAut
+
+Metas ..> IRes : lê o resumo do mês
+Resumo ..> IMov : lê movimentações
+
+Metas ..> IRep
+Resumo ..> IRep
+Movs ..> IRep
+Contas ..> IRep
+
+Repo -up- IRep
+Repo --> BD : grava e lê
+
+note right of Controlador
+  SEGURANÇA (proposta)
+  Só "criar conta" e "entrar" são abertas.
+  As demais exigem sessão válida.
+end note
+
+note bottom of Contas
+  SEGURANÇA (proposta)
+  Senha guardada de forma protegida,
+  nunca em texto puro.
+  Inclui a exclusão da conta (RNF05).
+end note
+
+note right of Repo
+  SEGURANÇA (proposta)
+  Toda busca e gravação recebe o usuário:
+  cada pessoa só vê os próprios dados.
+end note
+
+note bottom of Metas
+  Previsto para as próximas sprints
+  (US08, US09)
+end note
+@enduml
