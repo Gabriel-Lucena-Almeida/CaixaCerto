@@ -3,3 +3,7 @@ dados/
 *.class
 .idea/
 *.iml
+
+CaixaCerto/
+
+node_modules/
