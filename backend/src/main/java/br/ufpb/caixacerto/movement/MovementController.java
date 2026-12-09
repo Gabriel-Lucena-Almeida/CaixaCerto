@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 
 @RestController
@@ -166,8 +166,43 @@ public class MovementController {
             @RequestParam(required = false) String month) {
 
         User user = userService.getUserFromDetails(userDetails);
-        YearMonth ym = month != null ? YearMonth.parse(month, DateTimeFormatter.ISO_DATE) : YearMonth.now();
+        YearMonth ym = parseMonth(month);
         SummaryDTOs.Response summary = movementService.getMonthSummary(user, ym);
         return ResponseEntity.ok(summary);
+    }
+
+    // US07: movimentações de um mês específico (mês inválido ou futuro volta para o mês atual)
+    @GetMapping("/history")
+    public ResponseEntity<MovementDTOs.HistoryResponse> getHistory(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @RequestParam(required = false) String month) {
+
+        User user = userService.getUserFromDetails(userDetails);
+        YearMonth ym;
+        try {
+            ym = parseMonth(month);
+        } catch (BusinessRuleException e) {
+            ym = YearMonth.now();
+        }
+        if (ym.isAfter(YearMonth.now()) || ym.getYear() < 2000) {
+            ym = YearMonth.now();
+        }
+        return ResponseEntity.ok(movementService.getHistory(user, ym));
+    }
+
+    /** Aceita "2026-11" ou uma data completa "2026-11-15". Sem valor, usa o mês atual. */
+    private YearMonth parseMonth(String month) {
+        if (month == null || month.isBlank()) {
+            return YearMonth.now();
+        }
+        try {
+            return YearMonth.parse(month.trim());
+        } catch (DateTimeParseException e) {
+            try {
+                return YearMonth.from(LocalDate.parse(month.trim()));
+            } catch (DateTimeParseException e2) {
+                throw new BusinessRuleException("Mês inválido. Use o formato AAAA-MM.", "month");
+            }
+        }
     }
 }

@@ -11,7 +11,9 @@ import type {
   MovementPageResponse,
   MovementFilter,
   SummaryResponse,
+  HistoryResponse,
 } from './types';
+import { DEFAULT_CATEGORIES } from './types';
 
 // Auth hooks
 export function useLogin() {
@@ -86,6 +88,7 @@ export function useCreateMovement() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['movements'] });
       queryClient.invalidateQueries({ queryKey: ['summary'] });
+      queryClient.invalidateQueries({ queryKey: ['history'] });
     },
   });
 }
@@ -98,6 +101,7 @@ export function useUpdateMovement() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['movements'] });
       queryClient.invalidateQueries({ queryKey: ['summary'] });
+      queryClient.invalidateQueries({ queryKey: ['history'] });
     },
   });
 }
@@ -109,6 +113,7 @@ export function useDeleteMovement() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['movements'] });
       queryClient.invalidateQueries({ queryKey: ['summary'] });
+      queryClient.invalidateQueries({ queryKey: ['history'] });
     },
   });
 }
@@ -118,6 +123,34 @@ export function useMonthSummary(month?: string) {
   return useQuery({
     queryKey: ['summary', month],
     queryFn: () => api.get<SummaryResponse>('/movements/summary', { params: { month } }).then((r) => r.data),
+  });
+}
+
+// US07: histórico de um mês
+export function useHistory(month: string) {
+  return useQuery({
+    queryKey: ['history', month],
+    queryFn: () => api.get<HistoryResponse>('/movements/history', { params: { month } }).then((r) => r.data),
+    placeholderData: (previousData) => previousData,
+  });
+}
+
+// US06: categorias (prontas + do usuário)
+export function useCategories() {
+  return useQuery({
+    queryKey: ['categories'],
+    queryFn: () => api.get<string[]>('/categories').then((r) => r.data),
+    placeholderData: [...DEFAULT_CATEGORIES],
+  });
+}
+
+export function useCreateCategory() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) => api.post<{ name: string }>('/categories', { name }).then((r) => r.data.name),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
+    },
   });
 }
 

@@ -99,7 +99,10 @@ export function HomePage() {
 
         <div className="linha flex items-center justify-between">
           <h2 className="text-lg font-heading font-bold">Últimas movimentações</h2>
-          <Link to="/resumo" className="btn-link text-sm">Ver resumo</Link>
+          <span className="flex gap-3">
+            <Link to="/historico" className="btn-link text-sm">Histórico</Link>
+            <Link to="/resumo" className="btn-link text-sm">Ver resumo</Link>
+          </span>
         </div>
 
         <Card padding="none">

@@ -3,7 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useCreateMovement, useUpdateMovement, useMovement } from '../api/hooks';
+import { useCreateMovement, useUpdateMovement, useMovement, useCategories, useCreateCategory } from '../api/hooks';
+import { getErrorMessage } from '../api/client';
 import { format, toCents } from '../utils/money';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
@@ -21,6 +22,7 @@ const movementSchema = z.object({
   value: z.string().min(1, 'Informe o valor'),
   description: z.string().min(1, 'Escreva uma descrição').max(80, 'A descrição pode ter até 80 caracteres'),
   date: z.string().min(1, 'Informe uma data válida'),
+  materialCost: z.string().optional(), // US13
 });
 
 type MovementForm = z.infer<typeof movementSchema>;
@@ -44,8 +46,12 @@ export function MovementFormPage() {
   const updateMutation = useUpdateMovement();
   const { data: existingMovement } = useMovement(id ? parseInt(id) : 0, { enabled: isEditing });
 
+  const { data: categories = [...DEFAULT_CATEGORIES] } = useCategories();
+  const createCategory = useCreateCategory();
+
   const [error, setError] = useState<string | null>(null);
   const [showCategories, setShowCategories] = useState(true);
+  const [newCategory, setNewCategory] = useState(''); // US06
 
   const formatForInput = (cents: number) => (cents / 100).toFixed(2).replace('.', ',');
 
@@ -64,6 +70,7 @@ export function MovementFormPage() {
       value: '',
       description: '',
       date: new Date().toISOString().split('T')[0],
+      materialCost: '',
     },
   });
 
@@ -98,6 +105,18 @@ export function MovementFormPage() {
     }
   }, [isEditing, existingMovement, setValue]);
 
+  // US06: cria uma categoria própria e já seleciona
+  const handleAddCategory = async () => {
+    setError(null);
+    try {
+      const name = await createCategory.mutateAsync(newCategory);
+      setValue('category', name, { shouldValidate: true });
+      setNewCategory('');
+    } catch (err) {
+      setError(getErrorMessage(err));
+    }
+  };
+
   const onSubmit = async (data: MovementForm) => {
     setError(null);
     try {
@@ -109,6 +128,11 @@ export function MovementFormPage() {
         value: data.value,
         description: data.description,
         date: data.date,
+        // US13: só vale para entrada do negócio, ao criar
+        materialCost:
+          !isEditing && data.nature === 'ENTRADA' && data.type === 'NEGOCIO' && data.materialCost?.trim()
+            ? data.materialCost.trim()
+            : undefined,
       };
 
       if (isEditing) {
@@ -119,7 +143,7 @@ export function MovementFormPage() {
 
       navigate(-1); // Volta para a página anterior
     } catch (err: any) {
-      setError(err?.message || 'Erro ao salvar. Tente novamente.');
+      setError(getErrorMessage(err) || 'Erro ao salvar. Tente novamente.');
     }
   };
 
@@ -192,11 +216,43 @@ export function MovementFormPage() {
             <fieldset className={showCategories ? '' : 'hidden'}>
               <legend className="label">Categoria</legend>
               <Chips
-                options={nature === 'ENTRADA' ? ['Receita'] : DEFAULT_CATEGORIES}
+                options={nature === 'ENTRADA' ? ['Receita'] : categories}
                 value={watch('category')}
                 onChange={(v) => setValue('category', v)}
               />
+
+              <div className="mt-3 flex items-end gap-2">
+                <Input
+                  label="Ou crie uma nova categoria"
+                  placeholder="Ex.: Transporte"
+                  maxLength={20}
+                  value={newCategory}
+                  onChange={(e) => setNewCategory(e.target.value)}
+                  autoComplete="off"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleAddCategory}
+                  loading={createCategory.isPending}
+                  disabled={newCategory.trim().length < 2}
+                >
+                  Criar
+                </Button>
+              </div>
             </fieldset>
+
+            {/* US13: custo do material, só para entrada do negócio */}
+            {!isEditing && nature === 'ENTRADA' && type === 'NEGOCIO' && (
+              <Input
+                {...register('materialCost')}
+                label="Custo do material deste atendimento (opcional)"
+                placeholder="R$ 0,00"
+                inputMode="decimal"
+                autoComplete="off"
+                helperText="Só para entradas do negócio. O custo é descontado do lucro."
+              />
+            )}
 
             <Input
               {...register('date')}

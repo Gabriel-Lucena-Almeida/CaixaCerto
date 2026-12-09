@@ -29,8 +29,8 @@ Cada um escolheu, sem mostrar, uma carta da sequência de Fibonacci (1, 2, 3, 5,
 
 - US08 (metas) e US09 (contas a pagar com aviso), possivelmente quebradas em partes menores.
 - US10 (gráfico por categoria), Desejável, que aproveita a soma por categoria feita na US06.
-- Trocar os arquivos de `dados/` por um banco de dados.
+- Casos de teste automatizados das histórias já implementadas.
 
 ## 5. Implementação
 
-A linguagem é Java (JDK 17 ou mais novo), sem frameworks. O código está no repositório do projeto e roda em localhost. Detalhes em `SPRINT5_implementacao.md`.
+O projeto usa Spring Boot (backend em Java) e React (frontend). O código fica no repositório e roda em localhost. Detalhes em `SPRINT5_implementacao.md`.

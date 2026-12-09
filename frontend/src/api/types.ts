@@ -54,6 +54,7 @@ export interface MovementCreateRequest {
   value: string; // Formato string "95,00"
   description: string;
   date: string; // ISO date
+  materialCost?: string; // US13: custo do material (só entrada do negócio)
 }
 
 export interface MovementUpdateRequest {
@@ -101,6 +102,14 @@ export interface SummaryResponse {
   formattedLucroReal: string;
   formattedSaldoPessoal: string;
   formattedSobraDoMes: string;
+  // US14: quanto posso gastar (lucro real − gastos pessoais)
+  podeGastar: number;
+  formattedPodeGastar: string;
+  // US13: gasto com material no mês
+  gastoMaterial: number;
+  formattedGastoMaterial: string;
+  // US06: gastos do mês por categoria
+  gastosPorCategoria: CategoryTotal[];
   chartData: {
     hasData: boolean;
     message?: string;
@@ -108,6 +117,24 @@ export interface SummaryResponse {
     custosPercent: number;
     pessoalPercent: number;
   };
+}
+
+export interface CategoryTotal {
+  category: string;
+  amountCents: number;
+  formattedValue: string;
+}
+
+// US07: movimentações de um mês, com totais
+export interface HistoryResponse {
+  month: string; // "2026-11"
+  entradas: number;
+  saidas: number;
+  saldo: number;
+  formattedEntradas: string;
+  formattedSaidas: string;
+  formattedSaldo: string;
+  items: Movement[];
 }
 
 export const DEFAULT_CATEGORIES = [

@@ -10,6 +10,7 @@ const RegisterPage = lazy(() => import('./pages/RegisterPage').then((m) => ({ de
 const HomePage = lazy(() => import('./pages/HomePage').then((m) => ({ default: m.HomePage })));
 const MovementFormPage = lazy(() => import('./pages/MovementFormPage').then((m) => ({ default: m.MovementFormPage })));
 const SummaryPage = lazy(() => import('./pages/SummaryPage').then((m) => ({ default: m.SummaryPage })));
+const HistoryPage = lazy(() => import('./pages/HistoryPage').then((m) => ({ default: m.HistoryPage })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
@@ -54,6 +55,7 @@ export function AppRoutes() {
           <Route path="/registrar" element={<MovementFormPage />} />
           <Route path="/registrar/:id" element={<MovementFormPage />} />
           <Route path="/resumo" element={<SummaryPage />} />
+          <Route path="/historico" element={<HistoryPage />} />
           <Route path="/configuracoes" element={<SettingsPage />} />
         </Route>
 

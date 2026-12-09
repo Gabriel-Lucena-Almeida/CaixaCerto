@@ -93,6 +93,21 @@ export function SummaryPage() {
           </span>
         </Card>
 
+        {/* US14: quanto posso gastar este mês */}
+        <Card variant={summary.podeGastar < 0 ? 'default' : 'green'} padding="lg" className="summary-card">
+          <span className={summary.podeGastar < 0 ? 'rotulo text-accent-red font-medium' : 'rotulo-verde text-primary-700 font-medium'}>
+            Quanto posso gastar este mês
+          </span>
+          <strong className={summary.podeGastar < 0 ? 'destaque text-accent-red' : 'destaque text-dark-900'}>
+            {format(summary.podeGastar)}
+          </strong>
+          <span className="pequeno text-xs text-gray-600">
+            {summary.podeGastar < 0
+              ? 'Atenção: você já gastou mais do que o negócio rendeu.'
+              : 'O que o negócio rendeu menos o que você já gastou de pessoal.'}
+          </span>
+        </Card>
+
         <h2 className="text-lg font-heading font-bold">Para onde foi o dinheiro</h2>
 
         {hasChartData ? (
@@ -160,6 +175,37 @@ export function SummaryPage() {
             <dd className="data-table-cell text-right data-table-total">{format(summary.sobraDoMes)}</dd>
           </div>
         </div>
+
+        {/* US06: gastos por categoria */}
+        <h2 className="text-lg font-heading font-bold">Gastos por categoria</h2>
+        {summary.gastosPorCategoria && summary.gastosPorCategoria.length > 0 ? (
+          <div className="tabela data-table">
+            {summary.gastosPorCategoria.map((c) => (
+              <div className="data-table-row" key={c.category}>
+                <dt className="data-table-cell">{c.category}</dt>
+                <dd className="data-table-cell text-right amount-negative font-bold">{format(c.amountCents)}</dd>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <Card padding="lg">
+            <div className="empty-state">
+              <p>Nenhum gasto registrado neste mês.</p>
+            </div>
+          </Card>
+        )}
+
+        {/* US13: gasto com material */}
+        <div className="tabela data-table">
+          <div className="data-table-row">
+            <dt className="data-table-cell">Gasto com material</dt>
+            <dd className="data-table-cell text-right amount-negative font-bold">{format(summary.gastoMaterial)}</dd>
+          </div>
+        </div>
+
+        <Link to={`/historico?mes=${month}`} className="btn-link text-center block mt-2">
+          Ver todas as movimentações do mês
+        </Link>
 
         <p className="pequeno text-center text-gray-500 empurra mt-4">
           Dica: separe uma parte do lucro para a sua reserva antes de gastar.

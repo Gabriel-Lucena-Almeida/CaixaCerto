@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.YearMonth;
+import java.util.List;
 
 public class SummaryDTOs {
 
@@ -32,6 +33,17 @@ public class SummaryDTOs {
         private String formattedSaldoPessoal;
         private String formattedSobraDoMes;
 
+        // US14: lucro real menos gastos pessoais
+        private Long podeGastar;
+        private String formattedPodeGastar;
+
+        // US13: quanto foi gasto com material no mês
+        private Long gastoMaterial;
+        private String formattedGastoMaterial;
+
+        // US06: gastos do mês por categoria (maior primeiro)
+        private List<CategoryTotal> gastosPorCategoria;
+
         // Chart data
         public ChartData getChartData() {
             long custos = saidasNegocio;
@@ -56,6 +68,16 @@ public class SummaryDTOs {
                     .custosPercent(Math.round(pc))
                     .pessoalPercent(Math.round(pp))
                     .build();
+        }
+
+        @Data
+        @Builder
+        @NoArgsConstructor
+        @AllArgsConstructor
+        public static class CategoryTotal {
+            private String category;
+            private long amountCents;
+            private String formattedValue;
         }
 
         @Data

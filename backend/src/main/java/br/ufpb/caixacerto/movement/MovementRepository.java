@@ -58,6 +58,24 @@ public interface MovementRepository extends JpaRepository<Movement, Long> {
             @Param("start") LocalDate start,
             @Param("end") LocalDate end);
 
+    // US14: gastos do mês agrupados por categoria (retorna pares [categoria, soma])
+    @Query("SELECT m.category, SUM(m.amountCents) FROM Movement m WHERE m.user = :user AND m.nature = :nature AND m.date BETWEEN :start AND :end GROUP BY m.category")
+    List<Object[]> sumAmountByCategory(
+            @Param("user") User user,
+            @Param("nature") MovementNature nature,
+            @Param("start") LocalDate start,
+            @Param("end") LocalDate end);
+
+    // US13: gasto com material (saídas do negócio na categoria "Material")
+    @Query("SELECT SUM(m.amountCents) FROM Movement m WHERE m.user = :user AND m.nature = :nature AND m.type = :type AND m.category = :category AND m.date BETWEEN :start AND :end")
+    Long sumAmountByCategoryNatureType(
+            @Param("user") User user,
+            @Param("nature") MovementNature nature,
+            @Param("type") MovementType type,
+            @Param("category") String category,
+            @Param("start") LocalDate start,
+            @Param("end") LocalDate end);
+
     // Count for pagination
     long countByUser(User user);
 

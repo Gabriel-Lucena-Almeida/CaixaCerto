@@ -1,34 +1,45 @@
 # Sprint 5 — Implementação (CaixaCerto)
 
-Linguagem: Java 17+, sem bibliotecas externas. Rodar: `rodar.bat --demo` (Windows) ou `./rodar.sh --demo` e abrir http://localhost:8080 (conta `demo@caixacerto.local`, senha `demo1234`).
+**Tecnologias:** backend em Java 21 com Spring Boot 3, banco SQLite (migrações com Flyway) e login com JWT; frontend em React com TypeScript e Vite. Para rodar, siga o `README.md` da raiz (`run-demo.bat` ou `run.bat`) e abra o endereço do frontend.
+
+As histórias US01 a US05 já estavam na base do aplicativo. A Sprint 5 implementou as quatro histórias escolhidas no planejamento: US13, US14, US06 e US07.
 
 ## O que foi feito em cada história
 
-| História | O que o usuário vê | Onde no código |
-|---|---|---|
-| **US13** custo de material | Ao registrar uma **entrada do negócio**, um campo opcional "Custo do material deste atendimento". Ao salvar, o sistema cria também uma saída do negócio na categoria "Material". Para entradas pessoais ou saídas o servidor recusa (erro 400). | `Servidor.registrarSalvar`, `Paginas.registrar`, `Resumo.materialDoMes` |
-| **US14** quanto posso gastar | Cartão no resumo: lucro real menos os gastos pessoais. Se ficar negativo, o cartão muda de cor e avisa que o gasto passou do que o negócio rendeu. | `Resumo.podeGastar`, `Paginas.resumo` |
-| **US06** categorias | Além das categorias prontas, o usuário cria a sua ("Ou crie uma nova categoria", 2 a 20 letras/números, máximo 10). Nomes repetidos são reaproveitados sem diferenciar maiúsculas. O resumo mostra "Gastos por categoria". As categorias ficam salvas por usuário. | `Repositorio.categoriasDe/adicionarCategoria`, `Resumo.gastosPorCategoria` |
-| **US07** mês específico | Nova tela `/historico` com mês anterior/próximo e um seletor de mês, com total de entradas, saídas e saldo, e a lista da mais recente para a mais antiga. Mês inválido ou futuro volta para o mês atual. | `Servidor` (rota `/historico`), `Paginas.historico` |
+| História | O que o usuário vê | Backend | Frontend |
+|---|---|---|---|
+| **US13** custo de material | Ao registrar uma **entrada do negócio**, aparece o campo opcional "Custo do material deste atendimento". Ao salvar, o sistema cria também uma saída do negócio na categoria "Material". Em entrada pessoal ou em saída, o campo não aparece e o servidor recusa (erro 400). | `MovementService.create` (campo `materialCost`), `MovementRepository.sumAmountByCategoryNatureType` | `MovementFormPage` |
+| **US14** quanto posso gastar | No resumo, um cartão "Quanto posso gastar este mês" (lucro real menos gastos pessoais). Se ficar negativo, o cartão muda de cor e avisa que o gasto passou do que o negócio rendeu. | `MovementService.getMonthSummary` (`podeGastar`) | `SummaryPage` |
+| **US06** categorias | Além das categorias prontas, o usuário cria a sua ("Ou crie uma nova categoria", de 2 a 20 letras ou números, no máximo 10 por usuário). Nome repetido (sem diferenciar maiúsculas) reaproveita a categoria existente. O resumo mostra "Gastos por categoria". | pacote `category` (`CategoryService`, `CategoryController`, migração `V2__create_categories.sql`); `MovementRepository.sumAmountByCategory` | `MovementFormPage`, `SummaryPage` |
+| **US07** mês específico | Nova tela `/historico` com mês anterior/próximo, seletor de mês, totais de entradas, saídas e saldo, e a lista da mais recente para a mais antiga. Mês inválido ou futuro volta para o mês atual. | `GET /api/movements/history?month=AAAA-MM` (`MovementService.getHistory`) | `HistoryPage` (nova), links em `HomePage` e `SummaryPage` |
 
-Mudanças de arquivos: `Paginas.java`, `Repositorio.java`, `Resumo.java`, `Servidor.java` e `README.md`. Novo arquivo de dados: `dados/categorias.tsv`.
+Novos endpoints: `GET /api/categories`, `POST /api/categories` e `GET /api/movements/history`.
 
-## Como testamos
+**Correção feita no caminho:** o resumo recebia o mês no formato `AAAA-MM` mas o backend esperava uma data completa. Agora o backend aceita os dois formatos.
 
-Testes manuais com o app rodando (curl e navegador), sempre com a conta de demonstração:
+## Roteiro de teste manual
 
-- US13: entrada de R$ 200 com material de R$ 30 gerou as duas movimentações; material em saída ou em entrada pessoal retornou 400.
-- US14: com lucro real de R$ 140 e gastos pessoais de R$ 100, o cartão mostrou R$ 40; com gastos pessoais altos mostrou valor negativo e o aviso.
-- US06: categoria "Transporte" criada, reaproveitada com "transporte", sobreviveu a reiniciar o servidor; nome com `<script>` foi recusado.
-- US07: mês com totais corretos; mês futuro, inválido e acesso sem login (redireciona para entrar) tratados.
-- Segurança: texto com HTML na descrição aparece escapado na tela.
+Rodar o aplicativo com `run-demo.bat` (conta de demonstração) e conferir cada item. A coluna "Resultado" é para a equipe preencher.
 
-## Observações honestas
+| # | Passo | Esperado | Resultado |
+|---|---|---|---|
+| 1 | Registrar entrada do negócio de R$ 200,00 com material de R$ 30,00 | Duas movimentações: a entrada e uma saída "Material: ..." de R$ 30,00 | |
+| 2 | Tentar material em saída ou em entrada pessoal | Campo não aparece; pela API retorna 400 | |
+| 3 | Abrir o resumo | Aparece "Quanto posso gastar este mês" = lucro real − gastos pessoais | |
+| 4 | Registrar gasto pessoal maior que o lucro real | Cartão muda de cor e mostra o aviso | |
+| 5 | Criar categoria "Transporte" e registrar uma saída nela | Categoria aparece nas opções e em "Gastos por categoria" | |
+| 6 | Criar "transporte" (minúsculas) | Reaproveita "Transporte", sem duplicar | |
+| 7 | Criar categoria com `<script>` no nome | Recusada (erro de validação) | |
+| 8 | Reiniciar o backend | A categoria criada continua disponível | |
+| 9 | Abrir `/historico`, voltar um mês e ir para o próximo | Totais e lista mudam; "Próximo mês" desliga no mês atual | |
+| 10 | Digitar mês futuro na URL (`/historico?mes=2099-01`) | Mostra o mês atual | |
+| 11 | Descrição com HTML (`<b>x</b>`) | Aparece como texto, sem formatar | |
 
-- As histórias US01a a US05 já estavam na base do repositório antes da Sprint 5; por isso a sprint implementou as próximas por prioridade.
-- Parte do código foi feita com apoio de IA, como permitido no enunciado, e foi revisada e testada pela equipe.
-- As estimativas em pontos devem ser confirmadas pela dupla numa rodada real de Planning Poker.
+## Observações
+
+- Parte do código foi feita com apoio de IA, como o enunciado permite, e deve ser revisada e testada pela equipe antes da entrega.
+- Os pontos do Planning Poker são os mesmos do `BACKLOG.md`.
 
 ## Próximos passos (Sprint 6)
 
-US08, US09 e US10; banco de dados no lugar dos arquivos.
+US08 (metas), US09 (contas a pagar com aviso) e US10 (gráfico por categoria), além dos casos de teste automatizados.

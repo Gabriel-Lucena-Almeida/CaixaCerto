@@ -37,6 +37,9 @@ public class MovementDTOs {
 
         @NotNull(message = "Data é obrigatória")
         private LocalDate date;
+
+        // US13: custo do material do atendimento (opcional, só para entrada do negócio)
+        private String materialCost;
     }
 
     @Data
@@ -100,5 +103,21 @@ public class MovementDTOs {
         private String category;
         private int page = 0;
         private int size = 20;
+    }
+
+    // US07: movimentações de um mês, com totais
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class HistoryResponse {
+        private String month; // "2026-11"
+        private long entradas;
+        private long saidas;
+        private long saldo;
+        private String formattedEntradas;
+        private String formattedSaidas;
+        private String formattedSaldo;
+        private List<Response> items;
     }
 }

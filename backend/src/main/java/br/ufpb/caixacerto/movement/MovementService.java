@@ -1,5 +1,6 @@
 package br.ufpb.caixacerto.movement;
 
+import br.ufpb.caixacerto.category.CategoryService;
 import br.ufpb.caixacerto.common.enums.MovementNature;
 import br.ufpb.caixacerto.common.enums.MovementType;
 import br.ufpb.caixacerto.common.exception.BusinessRuleException;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -25,10 +27,10 @@ import java.util.List;
 @Slf4j
 public class MovementService {
 
-    private static final List<String> DEFAULT_CATEGORIES = List.of("Material", "Aluguel", "Divulgação", "Taxas", "Outros");
-    private static final String DEFAULT_CATEGORY = "Outros";
+    private static final String MATERIAL_CATEGORY = "Material";
 
     private final MovementRepository movementRepository;
+    private final CategoryService categoryService;
     private final UserRepository userRepository;
 
     @Transactional
@@ -47,11 +49,20 @@ public class MovementService {
         // Se for entrada, categoria fixa como "Receita"
         if (nature == MovementNature.ENTRADA) {
             category = "Receita";
-        } else if (!DEFAULT_CATEGORIES.contains(category)) {
-            category = DEFAULT_CATEGORY;
+        } else {
+            category = categoryService.resolve(user, category);
         }
 
-        int amountCents = (int) MoneyUtils.toCents(request.getValue());
+        int amountCents = (int) parseCents(request.getValue(), "value");
+
+        // US13: custo do material do atendimento (só para entrada do negócio)
+        int materialCents = 0;
+        if (request.getMaterialCost() != null && !request.getMaterialCost().isBlank()) {
+            if (nature != MovementNature.ENTRADA || type != MovementType.NEGOCIO) {
+                throw new BusinessRuleException("O custo de material só vale para entradas do negócio.", "materialCost");
+            }
+            materialCents = (int) parseCents(request.getMaterialCost(), "materialCost");
+        }
 
         Movement movement = Movement.builder()
                 .user(user)
@@ -65,6 +76,23 @@ public class MovementService {
 
         movement = movementRepository.save(movement);
         log.info("Movimentação criada: userId={}, id={}", user.getId(), movement.getId());
+
+        if (materialCents > 0) {
+            String materialDescription = "Material: " + request.getDescription().trim();
+            if (materialDescription.length() > 80) {
+                materialDescription = materialDescription.substring(0, 80);
+            }
+            movementRepository.save(Movement.builder()
+                    .user(user)
+                    .date(date)
+                    .nature(MovementNature.SAIDA)
+                    .type(MovementType.NEGOCIO)
+                    .category(MATERIAL_CATEGORY)
+                    .amountCents(materialCents)
+                    .description(materialDescription)
+                    .build());
+            log.info("Custo de material registrado: userId={}, valorCentavos={}", user.getId(), materialCents);
+        }
 
         return toResponse(movement);
     }
@@ -141,13 +169,13 @@ public class MovementService {
             String category = request.getCategory();
             if (movement.getNature() == MovementNature.ENTRADA) {
                 category = "Receita";
-            } else if (!DEFAULT_CATEGORIES.contains(category)) {
-                category = DEFAULT_CATEGORY;
+            } else {
+                category = categoryService.resolve(user, category);
             }
             movement.setCategory(category);
         }
         if (request.getValue() != null) {
-            movement.setAmountCents((int) MoneyUtils.toCents(request.getValue()));
+            movement.setAmountCents((int) parseCents(request.getValue(), "value"));
         }
         if (request.getDescription() != null) {
             movement.setDescription(request.getDescription().trim());
@@ -201,6 +229,28 @@ public class MovementService {
         long saldoPessoal = entradasPessoal - saidasPessoal;
         long sobraDoMes = lucroReal + saldoPessoal;
 
+        // US14: o que o negócio rendeu menos o que já foi gasto de pessoal
+        long podeGastar = lucroReal - saidasPessoal;
+
+        // US13: gasto com material no mês
+        Long materialSum = movementRepository.sumAmountByCategoryNatureType(
+                user, MovementNature.SAIDA, MovementType.NEGOCIO, MATERIAL_CATEGORY, start, end);
+        long gastoMaterial = materialSum != null ? materialSum : 0L;
+
+        // US06: gastos do mês por categoria, do maior para o menor
+        List<SummaryDTOs.Response.CategoryTotal> gastosPorCategoria = movementRepository
+                .sumAmountByCategory(user, MovementNature.SAIDA, start, end).stream()
+                .map(row -> {
+                    long cents = ((Number) row[1]).longValue();
+                    return SummaryDTOs.Response.CategoryTotal.builder()
+                            .category((String) row[0])
+                            .amountCents(cents)
+                            .formattedValue(MoneyUtils.format(cents))
+                            .build();
+                })
+                .sorted(Comparator.comparingLong(SummaryDTOs.Response.CategoryTotal::getAmountCents).reversed())
+                .toList();
+
         return SummaryDTOs.Response.builder()
                 .month(month)
                 .entradasNegocio(entradasNegocio)
@@ -217,7 +267,50 @@ public class MovementService {
                 .formattedLucroReal(MoneyUtils.format(lucroReal))
                 .formattedSaldoPessoal(MoneyUtils.format(saldoPessoal))
                 .formattedSobraDoMes(MoneyUtils.format(sobraDoMes))
+                .podeGastar(podeGastar)
+                .formattedPodeGastar(MoneyUtils.format(podeGastar))
+                .gastoMaterial(gastoMaterial)
+                .formattedGastoMaterial(MoneyUtils.format(gastoMaterial))
+                .gastosPorCategoria(gastosPorCategoria)
                 .build();
+    }
+
+    /** US07: movimentações de um mês específico, com totais de entradas, saídas e saldo. */
+    @Transactional(readOnly = true)
+    public MovementDTOs.HistoryResponse getHistory(User user, YearMonth month) {
+        List<Movement> movements = movementRepository.findByUserAndDateBetween(
+                user, month.atDay(1), month.atEndOfMonth());
+
+        long entradas = 0;
+        long saidas = 0;
+        for (Movement m : movements) {
+            if (m.isEntrada()) {
+                entradas += m.getAmountCents();
+            } else {
+                saidas += m.getAmountCents();
+            }
+        }
+        long saldo = entradas - saidas;
+
+        return MovementDTOs.HistoryResponse.builder()
+                .month(month.toString())
+                .entradas(entradas)
+                .saidas(saidas)
+                .saldo(saldo)
+                .formattedEntradas(MoneyUtils.format(entradas))
+                .formattedSaidas(MoneyUtils.format(saidas))
+                .formattedSaldo(MoneyUtils.format(saldo))
+                .items(movements.stream().map(this::toResponse).toList())
+                .build();
+    }
+
+    /** Converte o valor digitado em centavos, devolvendo erro de regra de negócio (400) se for inválido. */
+    private long parseCents(String text, String field) {
+        try {
+            return MoneyUtils.toCents(text);
+        } catch (IllegalArgumentException e) {
+            throw new BusinessRuleException(e.getMessage(), field);
+        }
     }
 
     private void validateCreateRequest(MovementDTOs.CreateRequest request) {
