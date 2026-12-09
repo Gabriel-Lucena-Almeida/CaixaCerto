@@ -1,7 +1,6 @@
-import { RadioHTMLAttributes, forwardRef } from 'react';
 import { clsx } from 'clsx';
 
-interface RadioOption {
+export interface RadioOption {
   value: string;
   label: string;
 }
@@ -10,7 +9,7 @@ interface RadioGroupProps {
   name: string;
   value: string;
   onChange: (value: string) => void;
-  options: RadioOption[];
+  options: readonly RadioOption[];
   className?: string;
   inline?: boolean;
   variant?: 'default' | 'box' | 'segmented';
@@ -92,12 +91,17 @@ export function RadioGroup({ name, value, onChange, options, className, inline =
   );
 }
 
-export function RadioOption({ value, label, checked, onChange, disabled, className, variant = 'default' }: RadioHTMLAttributes<HTMLInputElement> & {
+interface RadioOptionProps {
+  value: string;
   label: string;
   checked: boolean;
   onChange: () => void;
+  disabled?: boolean;
+  className?: string;
   variant?: 'default' | 'expense' | 'income';
-}) {
+}
+
+export function RadioOption({ value, label, checked, onChange, disabled, className, variant = 'default' }: RadioOptionProps) {
   if (variant === 'expense' || variant === 'income') {
     return (
       <label className="radio-option">

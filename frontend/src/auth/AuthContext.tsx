@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { useLogin, useRegister, useLogout, useRefreshToken } from '../api/hooks';
-import type { User, AuthResponse } from '../api/types';
+import type { User } from '../api/types';
 
 interface AuthContextType {
   user: User | null;

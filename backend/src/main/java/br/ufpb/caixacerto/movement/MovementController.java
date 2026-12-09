@@ -49,13 +49,13 @@ public class MovementController {
     @GetMapping
     public ResponseEntity<MovementDTOs.PageResponse> list(
             @AuthenticationPrincipal UserDetails userDetails,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
-            @RequestParam(required = false) String type,
-            @RequestParam(required = false) String nature,
-            @RequestParam(required = false) String category,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(name = "startDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(name = "endDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            @RequestParam(name = "type", required = false) String type,
+            @RequestParam(name = "nature", required = false) String nature,
+            @RequestParam(name = "category", required = false) String category,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "20") int size) {
 
         User user = userService.getUserFromDetails(userDetails);
 
@@ -114,7 +114,7 @@ public class MovementController {
     @GetMapping("/recent")
     public ResponseEntity<List<MovementDTOs.Response>> getRecent(
             @AuthenticationPrincipal UserDetails userDetails,
-            @RequestParam String type) {
+            @RequestParam(name = "type") String type) {
 
         User user = userService.getUserFromDetails(userDetails);
         MovementType mType = MovementType.valueOf(type.toUpperCase());
@@ -163,7 +163,7 @@ public class MovementController {
     @GetMapping("/summary")
     public ResponseEntity<SummaryDTOs.Response> getMonthSummary(
             @AuthenticationPrincipal UserDetails userDetails,
-            @RequestParam(required = false) String month) {
+            @RequestParam(name = "month", required = false) String month) {
 
         User user = userService.getUserFromDetails(userDetails);
         YearMonth ym = parseMonth(month);
@@ -175,7 +175,7 @@ public class MovementController {
     @GetMapping("/history")
     public ResponseEntity<MovementDTOs.HistoryResponse> getHistory(
             @AuthenticationPrincipal UserDetails userDetails,
-            @RequestParam(required = false) String month) {
+            @RequestParam(name = "month", required = false) String month) {
 
         User user = userService.getUserFromDetails(userDetails);
         YearMonth ym;

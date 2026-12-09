@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMonthSummary } from '../api/hooks';
-import { format, formatInteger } from '../utils/money';
+import { format } from '../utils/money';
 import { Card } from '../ui/Card';
-import { Logo } from '../ui/Logo';
 import { Alert } from '../ui/Alert';
 import {
   BarChart,
@@ -18,13 +17,8 @@ import {
 
 export function SummaryPage() {
   const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7)); // YYYY-MM
-  const { data: summary, isLoading, refetch } = useMonthSummary(month);
+  const { data: summary, isLoading } = useMonthSummary(month);
   const [error, setError] = useState<string | null>(null);
-
-  const handleMonthChange = (newMonth: string) => {
-    setMonth(newMonth);
-    refetch();
-  };
 
   const handlePrevMonth = () => {
     const [year, monthNum] = month.split('-').map(Number);

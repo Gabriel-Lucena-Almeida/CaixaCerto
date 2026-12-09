@@ -3,12 +3,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useRegister } from '../api/hooks';
 import { useAuth } from '../auth/AuthContext';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Alert } from '../ui/Alert';
-import { format } from '../utils/money';
 
 const registerSchema = z.object({
   name: z.string().min(2, 'Informe seu nome (de 2 a 80 caracteres)').max(80, 'Nome muito longo'),
@@ -31,7 +29,6 @@ export function RegisterPage() {
   const {
     register,
     handleSubmit,
-    watch,
     formState: { errors, isSubmitting },
   } = useForm<RegisterForm>({
     resolver: zodResolver(registerSchema),
@@ -40,7 +37,7 @@ export function RegisterPage() {
       email: '',
       password: '',
       confirmPassword: '',
-      consent: false,
+      consent: true,
     },
   });
 

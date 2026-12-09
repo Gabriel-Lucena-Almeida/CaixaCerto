@@ -1,4 +1,4 @@
-import { createElement, lazy, Suspense } from 'react';
+import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
 import { Layout } from './ui/Layout';

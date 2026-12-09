@@ -2,15 +2,14 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { useLogout } from '../api/hooks';
-import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Alert } from '../ui/Alert';
 import { ConfirmDialog } from '../ui/Modal';
-import { LogOut, Trash2, Shield, Info } from 'lucide-react';
+import { LogOut, Trash2, Shield } from 'lucide-react';
 
 export function SettingsPage() {
   const navigate = useNavigate();
-  const { user, logout, isAuthenticated } = useAuth();
+  const { user, logout } = useAuth();
   const logoutMutation = useLogout();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [error, setError] = useState<string | null>(null);

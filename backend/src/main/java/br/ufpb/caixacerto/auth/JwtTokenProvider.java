@@ -107,7 +107,10 @@ public class JwtTokenProvider {
     public boolean validateToken(String token, UserDetails userDetails) {
         try {
             String email = getEmailFromToken(token);
-            return email.equals(userDetails.getUsername()) && !isTokenExpired(token);
+            if (userDetails != null) {
+                return email.equals(userDetails.getUsername()) && !isTokenExpired(token);
+            }
+            return !isTokenExpired(token);
         } catch (JwtException | IllegalArgumentException e) {
             log.debug("Token validation failed: {}", e.getMessage());
             return false;
