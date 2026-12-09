@@ -47,7 +47,13 @@ export function RegisterPage() {
   const onSubmit = async (data: RegisterForm) => {
     setError(null);
     try {
-      await authRegister(data.name, data.email, data.password, data.confirmPassword, data.consent);
+      await authRegister({
+        name: data.name,
+        email: data.email,
+        password: data.password,
+        confirmPassword: data.confirmPassword,
+        consent: data.consent,
+      });
       navigate('/', { replace: true });
     } catch (err: any) {
       setError(err?.message || 'Erro ao criar conta. Tente novamente.');
