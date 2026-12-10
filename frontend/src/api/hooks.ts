@@ -12,6 +12,9 @@ import type {
   MovementFilter,
   SummaryResponse,
   HistoryResponse,
+  Goal,
+  GoalRequest,
+  GoalContributeRequest,
 } from './types';
 import { DEFAULT_CATEGORIES } from './types';
 
@@ -166,4 +169,54 @@ export function handleApiError(error: unknown, setFieldError?: (field: string, m
   }
 
   return message;
+}
+
+// US08: Metas
+export function useGoals() {
+  return useQuery({
+    queryKey: ['goals'],
+    queryFn: () => api.get<Goal[]>('/goals').then((r) => r.data),
+  });
+}
+
+export function useCreateGoal() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: GoalRequest) => api.post<Goal>('/goals', data).then((r) => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['goals'] });
+    },
+  });
+}
+
+export function useContributeGoal() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: GoalContributeRequest }) =>
+      api.post<Goal>(`/goals/${id}/contribute`, data).then((r) => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['goals'] });
+    },
+  });
+}
+
+export function useUpdateGoal() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: GoalRequest }) =>
+      api.put<Goal>(`/goals/${id}`, data).then((r) => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['goals'] });
+    },
+  });
+}
+
+export function useDeleteGoal() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.delete(`/goals/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['goals'] });
+    },
+  });
 }

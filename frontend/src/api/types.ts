@@ -151,3 +151,39 @@ export function getCategoryForNature(nature: MovementNature, category: string): 
   if (nature === 'ENTRADA') return 'Receita';
   return DEFAULT_CATEGORIES.includes(category as any) ? category : DEFAULT_CATEGORY;
 }
+
+// US08: Metas/Objetivos
+export interface Goal {
+  id: number;
+  name: string;
+  targetValueCents: number;
+  deadline: string; // ISO date
+  objective: string | null;
+  contributedCents: number;
+  progressPercent: number;
+  createdAt: string;
+  formattedTargetValue: string;
+  formattedContributedValue: string;
+}
+
+export interface GoalRequest {
+  name: string;
+  targetValueCents: number;
+  deadline: string; // ISO date
+  objective: string | null;
+}
+
+export interface GoalContributeRequest {
+  amountCents: number;
+}
+
+export interface GoalResponse {
+  id: number;
+  name: string;
+  targetValueCents: number;
+  deadline: string;
+  objective: string | null;
+  contributedCents: number;
+  progressPercent: number;
+  createdAt: string;
+}

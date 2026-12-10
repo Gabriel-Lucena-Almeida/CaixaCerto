@@ -12,6 +12,8 @@ const MovementFormPage = lazy(() => import('./pages/MovementFormPage').then((m) 
 const SummaryPage = lazy(() => import('./pages/SummaryPage').then((m) => ({ default: m.SummaryPage })));
 const HistoryPage = lazy(() => import('./pages/HistoryPage').then((m) => ({ default: m.HistoryPage })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const GoalsPage = lazy(() => import('./pages/GoalsPage').then((m) => ({ default: m.GoalsPage })));
+const GoalFormPage = lazy(() => import('./pages/GoalFormPage').then((m) => ({ default: m.GoalFormPage })));
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
@@ -57,6 +59,10 @@ export function AppRoutes() {
           <Route path="/resumo" element={<SummaryPage />} />
           <Route path="/historico" element={<HistoryPage />} />
           <Route path="/configuracoes" element={<SettingsPage />} />
+          {/* US08: Metas */}
+          <Route path="/metas" element={<GoalsPage />} />
+          <Route path="/metas/nova" element={<GoalFormPage />} />
+          <Route path="/metas/:id" element={<GoalFormPage />} />
         </Route>
 
         {/* Redirect raiz */}

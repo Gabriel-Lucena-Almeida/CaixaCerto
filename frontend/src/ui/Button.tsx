@@ -2,7 +2,7 @@ import { ButtonHTMLAttributes, forwardRef, ReactNode } from 'react';
 import { clsx } from 'clsx';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'success' | 'danger' | 'outline' | 'ghost' | 'link';
+  variant?: 'primary' | 'brand' | 'success' | 'danger' | 'outline' | 'ghost' | 'link';
   size?: 'sm' | 'md' | 'lg';
   fullWidth?: boolean;
   loading?: boolean;
@@ -15,6 +15,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
     const variantClasses = {
       primary: 'bg-dark-900 text-white hover:bg-dark-800 focus-visible:ring-dark-900',
+      brand: 'bg-brand-600 text-white hover:bg-brand-700 focus-visible:ring-brand-500',
       success: 'bg-primary-500 text-white hover:bg-primary-600 focus-visible:ring-primary-500',
       danger: 'bg-accent-red text-white hover:bg-red-700 focus-visible:ring-accent-red',
       outline: 'bg-white border border-gray-300 text-dark-900 hover:bg-gray-50 focus-visible:ring-dark-900',

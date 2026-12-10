@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Plus } from 'lucide-react';
+import { Plus, Target } from 'lucide-react';
 import { useRecentMovements, useMonthSummary } from '../api/hooks';
 import { format, formatInteger } from '../utils/money';
 import { Button } from '../ui/Button';
@@ -116,6 +116,12 @@ export function HomePage() {
         <Link to="/registrar" className="block">
           <Button variant="success" size="lg" className="w-full" icon={<Plus className="w-5 h-5 mr-2" />}>
             + Registrar movimentação
+          </Button>
+        </Link>
+
+        <Link to="/metas" className="block">
+          <Button variant="brand" size="lg" className="w-full" icon={<Target className="w-5 h-5 mr-2" />}>
+            🎯 Ver minhas metas
           </Button>
         </Link>
       </main>
